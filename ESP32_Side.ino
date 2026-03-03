@@ -16,8 +16,8 @@ RF24 radio(CE_PIN, CSN_PIN);
 const byte address[6] = "00001";
 
 // ================= Wi-Fi =================
-const char* ssid     = "Aram_2G";
-const char* password = "aram2000";
+const char* ssid     = "ssid";
+const char* password = "password";
 WiFiServer server(80);
 
 // ================= RF State =================
