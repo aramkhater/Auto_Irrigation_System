@@ -2,7 +2,7 @@
 
 A wireless automatic irrigation system designed to monitor soil moisture, control a water pump, and provide remote visibility of its status. The system combines a battery-powered bare ATmega328P microcontroller with an ESP32-based monitoring station, using nRF24L01 modules for wireless communication.
 
-The main engineering objective is to reduce the power consumption of the irrigation node and extend its battery life without sacrificing autonomous operation.
+The main engineering objective is to extend the battery life of the irrigation node through low-power hardware design and event-driven firmware. The measured current consumption is **3.15 mA with the pump off** and approximately **115 mA during irrigation**.
 
 ## Key Features
 
@@ -10,6 +10,7 @@ The main engineering objective is to reduce the power consumption of the irrigat
 - Autonomous water pump control using a bare ATmega328P microcontroller.
 - Event-driven operation using pin-change interrupts.
 - Low-power sleep modes and selective peripheral shutdown.
+- Measured pump-off current of 3.15 mA.
 - Wireless status transmission using nRF24L01 transceivers.
 - Local status display on a 16×2 LCD.
 - Wi-Fi-based status monitoring through an ESP32-hosted web page.
@@ -53,6 +54,22 @@ The ESP32 receives status updates from the irrigation node through an nRF24L01 t
 
 The browser interface automatically refreshes the displayed state every 200 ms. It can be accessed by entering the ESP32's IP address in a browser on the same network. Access from outside the local network requires an additional secure remote-access solution.
 
+## Breadboard Prototypes
+
+The initial hardware was assembled on breadboards to develop and evaluate the irrigation controller, wireless communication, pump switching, and status monitoring before transitioning to custom PCB designs.
+
+### ATmega328P Irrigation Node
+
+![Battery-powered ATmega328P breadboard with soil moisture sensor, nRF24L01 module, DC pump, and battery](docs/images/transmitter-breadboard.jpeg)
+
+*Battery-powered transmitter prototype with a bare ATmega328P, digital soil moisture sensor, radio, pump driver, and DC water pump.*
+
+### ESP32 Monitoring Station
+
+![ESP32 receiver breadboard with external-antenna nRF24L01 and LCD displaying HIGH](docs/images/receiver-breadboard.jpeg)
+
+*Receiver prototype displaying a received HIGH state on the 16×2 LCD.*
+
 ## Low-Power Design
 
 Power efficiency is a central design consideration, especially for the battery-powered irrigation node. Instead of continuously running and polling the sensor, the ATmega328P uses an interrupt-driven architecture.
@@ -72,7 +89,25 @@ Power efficiency is a central design consideration, especially for the battery-p
 
 The hardware includes an external 16 MHz crystal option; the firmware's actual clock frequency depends on the programmed fuse and board configuration.
 
-The overall battery life depends on the sleep and active currents of the complete node, sensor consumption, pump current, irrigation duration, battery capacity, and transmission frequency. No measured battery-life or current-consumption figures are claimed here.
+### Measured Power Consumption
+
+| Operating mode | Measured irrigation-node current |
+| --- | ---: |
+| Pump OFF (normal operation) | **3.15 mA** |
+| Pump ON (irrigation) | **Approximately 115 mA** |
+
+Although irrigation increases the instantaneous current, the pump is active for only a few minutes every few days. Consequently, the node spends the vast majority of its operating time in its lower-current, pump-off state.
+
+### Estimated Average Current and Battery Life
+
+For illustration, consider a pump operating for 5 minutes every 3 days (4,320 minutes). Assuming 115 mA is the total node current during irrigation:
+
+- Pump-off time: 4,315 minutes
+- Average current: (3.15 × 4,315 + 115 × 5) / 4,320 ≈ **3.28 mA**
+- Nominal battery capacity shown in the prototype: 4,000 mAh at 3.7 V
+- Estimated operating time: 4,000 mAh / 3.28 mA / 24 h/day ≈ **50.8 days**
+
+This duty cycle is an illustrative assumption, not a measured watering schedule. The battery-life calculation is theoretical, assumes full usable nominal capacity, and does not include additional losses or degradation. Actual runtime depends on irrigation frequency, battery condition, RF activity, temperature, and other operating conditions.
 
 ## Hardware Design
 
@@ -88,6 +123,12 @@ The schematic includes the ATmega328P, 3.3 V radio regulator, nRF24L01 connectio
 
 ![ATmega328P irrigation node PCB layout](docs/images/transmitter-pcb.png)
 
+### Irrigation Node — 3D PCB Model
+
+![KiCad 3D render of the irrigation node PCB](docs/images/transmitter-3d.png)
+
+*3D design preview showing the battery holder, ATmega328P, pump driver, sensor interface, and nRF24L01 module.*
+
 ### Monitoring Station Schematic
 
 The monitoring station integrates the ESP32, nRF24L01 module, and a parallel-interface 16×2 LCD.
@@ -97,6 +138,14 @@ The monitoring station integrates the ESP32, nRF24L01 module, and a parallel-int
 ### Monitoring Station PCB
 
 ![ESP32 monitoring station PCB layout](docs/images/receiver-pcb.png)
+
+### Monitoring Station — 3D PCB Model
+
+![KiCad 3D render of the monitoring station PCB](docs/images/receiver-3d.png)
+
+*3D design preview showing the LCD, nRF24L01 module, and ESP32 mounting headers.*
+
+The 3D images are KiCad design renders, not photographs of manufactured and assembled PCBs.
 
 ## Components
 
@@ -190,7 +239,7 @@ The status represents the commanded output, not independent feedback confirming 
 
 ## Future Improvements
 
-- Measure sleep, transmission, and irrigation currents to estimate real battery life.
+- Characterize radio transmission current and validate the estimated battery life through long-duration testing.
 - Send the initial pump state at startup and add periodic status synchronization.
 - Move RF communication out of the interrupt service routine into the main execution flow for better interrupt reliability.
 - Explicitly power down the RF module after initialization, before the first sleep period.
